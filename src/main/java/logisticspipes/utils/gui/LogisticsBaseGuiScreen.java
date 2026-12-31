@@ -11,8 +11,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
-import logisticspipes.gui.orderer.GuiRequestTable;
-import logisticspipes.network.packets.gui.DummyContainerSlotShift;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
@@ -24,6 +22,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.ResourceLocation;
+
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
@@ -32,9 +31,11 @@ import codechicken.nei.api.INEIGuiHandler;
 import codechicken.nei.api.TaggedInventoryArea;
 import cpw.mods.fml.common.Optional;
 import logisticspipes.LPConstants;
+import logisticspipes.gui.orderer.GuiRequestTable;
 import logisticspipes.interfaces.IFuzzySlot;
 import logisticspipes.network.PacketHandler;
 import logisticspipes.network.packets.gui.DummyContainerSlotClick;
+import logisticspipes.network.packets.gui.DummyContainerSlotShift;
 import logisticspipes.network.packets.gui.FuzzySlotSettingsPacket;
 import logisticspipes.proxy.MainProxy;
 import logisticspipes.request.resources.DictResource;
@@ -420,8 +421,8 @@ public abstract class LogisticsBaseGuiScreen extends GuiContainer implements ISu
 
         super.theSlot.putStack(stack);
         MainProxy.sendPacketToServer(
-            PacketHandler.getPacket(DummyContainerSlotShift.class).setSlotId(super.theSlot.slotNumber).setNewValue(stack.stackSize)
-        );
+                PacketHandler.getPacket(DummyContainerSlotShift.class).setSlotId(super.theSlot.slotNumber)
+                        .setNewValue(stack.stackSize));
     }
 
     @Override
@@ -465,8 +466,8 @@ public abstract class LogisticsBaseGuiScreen extends GuiContainer implements ISu
         super.theSlot.putStack(stack);
         this.lastNum = System.currentTimeMillis();
         MainProxy.sendPacketToServer(
-            PacketHandler.getPacket(DummyContainerSlotShift.class).setSlotId(super.theSlot.slotNumber).setNewValue(stack.stackSize)
-        );
+                PacketHandler.getPacket(DummyContainerSlotShift.class).setSlotId(super.theSlot.slotNumber)
+                        .setNewValue(stack.stackSize));
     }
 
     @Override

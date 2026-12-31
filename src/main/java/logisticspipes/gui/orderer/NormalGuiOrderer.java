@@ -17,6 +17,11 @@ public class NormalGuiOrderer extends GuiOrderer {
         CraftOnly,
     }
 
+    @Override
+    public boolean isFluid() {
+        return false;
+    }
+
     protected DisplayOptions displayOptions = DisplayOptions.Both;
 
     public NormalGuiOrderer(int x, int y, int z, int dim, EntityPlayer entityPlayer) {

@@ -20,6 +20,11 @@ public class FluidGuiOrderer extends GuiOrderer {
     }
 
     @Override
+    public boolean isFluid() {
+        return true;
+    }
+
+    @Override
     public void initGui() {
         boolean setItemDisplay = itemDisplay == null;
         super.initGui();
@@ -36,6 +41,7 @@ public class FluidGuiOrderer extends GuiOrderer {
                     ySize - 100,
                     new int[] { 1, 1000, 16000, 100 },
                     false);
+            itemDisplay.onDoubleClick = this::onDoubleClick;
         }
         itemDisplay.reposition(guiLeft + 10, guiTop + 18, xSize - 20, ySize - 100);
     }

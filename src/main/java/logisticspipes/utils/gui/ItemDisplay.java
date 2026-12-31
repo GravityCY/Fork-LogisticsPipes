@@ -1,10 +1,6 @@
 package logisticspipes.utils.gui;
 
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
 
@@ -516,6 +512,16 @@ public class ItemDisplay {
         requestCount = Math.max(1, requestCount - getAmountChangeMode(i));
     }
 
+    private ItemIdentifierStack getClickedItem(int x, int y) {
+        for (Entry<Pair<Integer, Integer>, ItemIdentifierStack> entry : map.entrySet()) {
+            if (x < entry.getKey().getValue1() || x >= entry.getKey().getValue1() + ItemDisplay.PANELSIZEX) continue;
+            if (y < entry.getKey().getValue2() || y >= entry.getKey().getValue2() + ItemDisplay.PANELSIZEY) continue;
+
+            return entry.getValue();
+        }
+        return null;
+    }
+
     public boolean handleClick(int x, int y, int k) {
         x -= left;
         y -= top;
@@ -523,36 +529,31 @@ public class ItemDisplay {
             return false;
         }
 
-        requestCount = 1;
         var prev = selectedItem;
-        selectedItem = null;
-        for (Entry<Pair<Integer, Integer>, ItemIdentifierStack> entry : map.entrySet()) {
-            if (x >= entry.getKey().getValue1() && x < entry.getKey().getValue1() + ItemDisplay.PANELSIZEX
-                    && y >= entry.getKey().getValue2()
-                    && y < entry.getKey().getValue2() + ItemDisplay.PANELSIZEY) {
-                selectedItem = entry.getValue();
+        selectedItem = getClickedItem(x, y);
 
-                if (GuiScreen.isCtrlKeyDown() || GuiScreen.isShiftKeyDown()) {
-                    int index = this.getAmountIndex(GuiScreen.isShiftKeyDown(), GuiScreen.isCtrlKeyDown());
-                    if (index == 3) {
-                        this.requestCount = Math.max(selectedItem.getStackSize(), 1);
-                    } else {
-                        this.requestCount = this.getAmountChangeMode(index == 4 ? 3 : index);
-                    }
-                }
+        if (prev != selectedItem) {
+            requestCount = 1;
+        }
 
-                if (this.onDoubleClick != null && prev == selectedItem) {
-                    if (System.currentTimeMillis() - this.lastClick <= DOUBLE_CLICK_WINDOW) {
-                        this.onDoubleClick.accept(selectedItem);
-                        return true;
-                    }
-                }
+        if (GuiScreen.isCtrlKeyDown() || GuiScreen.isShiftKeyDown()) {
+            int index = this.getAmountIndex(GuiScreen.isShiftKeyDown(), GuiScreen.isCtrlKeyDown());
+            if (index == 3) {
+                this.requestCount = Math.max(selectedItem.getStackSize(), 1);
+            } else {
+                this.requestCount = this.getAmountChangeMode(index == 4 ? 3 : index);
+            }
+        }
 
+        if (this.onDoubleClick != null && prev == selectedItem) {
+            if (System.currentTimeMillis() - this.lastClick <= DOUBLE_CLICK_WINDOW) {
+                this.onDoubleClick.accept(selectedItem);
                 this.lastClick = System.currentTimeMillis();
-
                 return true;
             }
         }
-        return false;
+
+        this.lastClick = System.currentTimeMillis();
+        return selectedItem != null;
     }
 }

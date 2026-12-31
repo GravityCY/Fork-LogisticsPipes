@@ -11,9 +11,12 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
+import logisticspipes.gui.orderer.GuiRequestTable;
+import logisticspipes.network.packets.gui.DummyContainerSlotShift;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.inventory.Container;
@@ -21,7 +24,6 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.ResourceLocation;
-
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
@@ -53,6 +55,7 @@ public abstract class LogisticsBaseGuiScreen extends GuiContainer implements ISu
     protected static final ResourceLocation CHASSI1 = new ResourceLocation(
             "logisticspipes",
             "textures/gui/itemsink.png");
+    public static final int TYPE_COOLDOWN = 500;
 
     protected int right;
     protected int bottom;
@@ -74,6 +77,7 @@ public abstract class LogisticsBaseGuiScreen extends GuiContainer implements ISu
     private boolean fuzzySlotActiveGui;
     private int fuzzySlotGuiHoverTime;
     private final Queue<Runnable> renderAtTheEnd = new LinkedList<>();
+    private long lastNum;
 
     public LogisticsBaseGuiScreen(int xSize, int ySize, int xCenterOffset, int yCenterOffset) {
         this(new DummyContainer(null, null), xSize, ySize, xCenterOffset, yCenterOffset);
@@ -383,6 +387,41 @@ public abstract class LogisticsBaseGuiScreen extends GuiContainer implements ISu
 
     public void handleMouseInputSub() {
         super.handleMouseInput();
+
+        if (super.theSlot == null || !(super.theSlot instanceof DummySlot)) return;
+
+        int rawWheel = Mouse.getEventDWheel();
+        if (rawWheel == 0) return;
+        ItemStack stack = super.theSlot.getStack();
+        if (stack == null) return;
+        stack = stack.copy();
+
+        // Convert the raw notch delta (+-120 on X11 (maybe also Windows & macOS), +-1 on Wayland) to a single step
+        int delta = rawWheel > 0 ? 1 : -1;
+        int increment = delta;
+
+        if (GuiScreen.isCtrlKeyDown()) {
+            increment *= 4;
+        }
+
+        if (GuiScreen.isShiftKeyDown()) {
+            increment *= 16;
+        }
+
+        if (stack.stackSize == 1 && increment != 1 && increment != -1) {
+            increment -= delta;
+        }
+
+        int newValue = stack.stackSize + increment;
+        newValue = Math.min(newValue, super.theSlot.inventory.getInventoryStackLimit());
+        newValue = Math.max(newValue, 1);
+
+        stack.stackSize = newValue;
+
+        super.theSlot.putStack(stack);
+        MainProxy.sendPacketToServer(
+            PacketHandler.getPacket(DummyContainerSlotShift.class).setSlotId(super.theSlot.slotNumber).setNewValue(stack.stackSize)
+        );
     }
 
     @Override
@@ -396,6 +435,38 @@ public abstract class LogisticsBaseGuiScreen extends GuiContainer implements ISu
 
     public void addRenderSlot(IRenderSlot slot) {
         slots.add(slot);
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) {
+        if (super.theSlot == null || !(super.theSlot instanceof DummySlot)) {
+            super.keyTyped(typedChar, keyCode);
+            return;
+        }
+
+        ItemStack stack = super.theSlot.getStack();
+        if (stack == null) return;
+        stack = stack.copy();
+
+        char num = GuiRequestTable.getNumberFromKey(keyCode);
+        if (num == '\0') return;
+
+        int newValue;
+        if (System.currentTimeMillis() - this.lastNum >= TYPE_COOLDOWN) {
+            newValue = Integer.parseInt(String.valueOf(num));
+        } else {
+            newValue = Integer.parseInt(Integer.toString(stack.stackSize) + num);
+        }
+
+        newValue = Math.min(newValue, super.theSlot.inventory.getInventoryStackLimit());
+        newValue = Math.max(newValue, 1);
+
+        stack.stackSize = newValue;
+        super.theSlot.putStack(stack);
+        this.lastNum = System.currentTimeMillis();
+        MainProxy.sendPacketToServer(
+            PacketHandler.getPacket(DummyContainerSlotShift.class).setSlotId(super.theSlot.slotNumber).setNewValue(stack.stackSize)
+        );
     }
 
     @Override

@@ -822,7 +822,7 @@ public class GuiRequestTable extends LogisticsBaseGuiScreen
         control.setSubGui(new GuiRequestPopup(_entityPlayer, "Components: ", used, "Missing: ", missing));
     }
 
-    private static char getNumberFromKey(int key) {
+    public static char getNumberFromKey(int key) {
         return switch (key) {
             case Keyboard.KEY_0, Keyboard.KEY_NUMPAD0 -> '0';
             case Keyboard.KEY_1, Keyboard.KEY_NUMPAD1 -> '1';
